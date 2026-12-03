@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1112" viewBox="0 0 1080 1112" role="img" aria-labelledby="title desc">
+  <title id="title">Arsitektur FuelWarden</title>
+  <desc id="desc">Simulator transaksi mengalir ke langkah 1 Deteksi (7 aturan, jendela sesi per pemilik). Sinyal risiko dan snapshot dikirim ke langkah 2 Investigasi di Vercel Function /api/investigate: Claude Sonnet 5.5 lewat Vercel AI Gateway atau analis offline, yang memanggil lima alat di atas registri dan snapshot. Putusan terstruktur tampil di langkah 3 Tindak (LOLOS, VERIFIKASI, BLOKIR QR) di dasbor; BLOKIR QR mengirim alarm ke tim penindakan. Petugas mengonfirmasi atau menolak; langkah 4 Belajar memasukkan putusan ke memori risiko pemilik yang dibaca investigator pada kasus berikutnya.</desc>
+
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #1c1917; }
+      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+      .h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; }
+      .sub { font-size: 16px; fill: #57534e; }
+      .tag { font-size: 13px; fill: #716a63; letter-spacing: 0.02em; }
+      .title { font-size: 20px; font-weight: 700; }
+      .title-sm { font-size: 18px; font-weight: 700; }
+      .body { font-size: 16px; fill: #292524; }
+      .body-sm { font-size: 15px; fill: #44403c; }
+      .note { font-size: 14.5px; fill: #716a63; }
+      .badge-n { font-size: 15px; font-weight: 700; fill: #ffffff; text-anchor: middle; }
+      .lbl { font-size: 14.5px; fill: #57534e; text-anchor: middle; }
+      .lbl-amber { font-size: 14px; fill: #92400e; text-anchor: middle; }
+      .tool { font-size: 15px; fill: #1c1917; }
+      .tool-d { font-size: 14px; fill: #716a63; }
+      .chip { font-size: 14.5px; font-weight: 700; text-anchor: middle; letter-spacing: 0.02em; }
+    </style>
+    <marker id="ah" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M1,1.5 L11,6 L1,10.5 z" fill="#8a8178"/>
+    </marker>
+    <marker id="ah-amber" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M1,1.5 L11,6 L1,10.5 z" fill="#d97706"/>
+    </marker>
+    <marker id="ah-red" viewBox="0 0 12 12" refX="10.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M1,1.5 L11,6 L1,10.5 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="1079" height="1111" rx="20" fill="#fffcf5" stroke="#e7dfcd"/>
+
+  <!-- Header -->
+  <text class="h1" x="32" y="60">FuelWarden</text>
+  <rect x="32" y="70" width="44" height="4" rx="2" fill="#d97706"/>
+  <text class="sub" x="32" y="98">Empat langkah dari transaksi SPBU sampai putusan petugas. Semua data disimulasikan.</text>
+
+  <!-- ============ Edges (drawn first, boxes sit on top) ============ -->
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Simulator -> 1 -->
+    <path d="M512 240 V304" stroke="#8a8178" marker-end="url(#ah)"/>
+    <!-- Registry -> 1 -->
+    <path d="M768 364 H712" stroke="#8a8178" marker-end="url(#ah)"/>
+    <!-- 1 -> 2 -->
+    <path d="M512 424 V488" stroke="#8a8178" marker-end="url(#ah)"/>
+    <!-- Registry <-> tools -->
+    <path d="M908 424 V472" stroke="#8a8178" marker-start="url(#ah)" marker-end="url(#ah)"/>
+    <!-- 2 <-> tools -->
+    <path d="M712 576 H768" stroke="#8a8178" marker-start="url(#ah)" marker-end="url(#ah)"/>
+    <!-- 2 -> 3 -->
+    <path d="M512 664 V728" stroke="#8a8178" marker-end="url(#ah)"/>
+    <!-- 3 -> enforcement -->
+    <path d="M712 852 H768" stroke="#dc2626" marker-end="url(#ah-red)"/>
+    <!-- 3 -> officer -->
+    <path d="M512 904 V956" stroke="#8a8178" marker-end="url(#ah)"/>
+    <!-- officer -> 4 -->
+    <path d="M464 1004 H272" stroke="#d97706" stroke-width="2.5" marker-end="url(#ah-amber)"/>
+    <!-- 4 -> 2 (learning loop) -->
+    <path d="M152 930 V576 H312" stroke="#d97706" stroke-width="2.5" stroke-dasharray="9 7" marker-end="url(#ah-amber)"/>
+  </g>
+
+  <!-- Edge labels -->
+  <rect x="446" y="259" width="132" height="26" rx="13" fill="#fffcf5"/>
+  <text class="lbl" x="512" y="277">setiap transaksi</text>
+
+  <rect x="418" y="443" width="188" height="26" rx="13" fill="#fffcf5"/>
+  <text class="lbl" x="512" y="461">sinyal risiko + snapshot</text>
+
+  <rect x="434" y="683" width="156" height="26" rx="13" fill="#fffcf5"/>
+  <text class="lbl" x="512" y="701">putusan terstruktur</text>
+
+  <text class="lbl" x="368" y="992" style="fill:#92400e">konfirmasi / tolak</text>
+
+  <rect x="58" y="712" width="188" height="78" rx="14" fill="#fffcf5" stroke="#f3d49b"/>
+  <text class="lbl-amber" x="152" y="736">dibaca investigator</text>
+  <text class="lbl-amber" x="152" y="756">pada kasus berikutnya</text>
+  <text class="lbl-amber mono" x="152" y="777" style="font-size:13px">owner_risk_memory</text>
+
+  <!-- ============ Simulator ============ -->
+  <rect x="312" y="120" width="400" height="120" rx="14" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text class="tag" x="334" y="146">browser · simulator.ts</text>
+  <text class="title" x="334" y="174">Simulator transaksi</text>
+  <text class="body" x="334" y="200">8 SPBU fiktif di koridor Riau</text>
+  <text class="body" x="334" y="222">lalu lintas jujur + skenario yang ditanam</text>
+
+  <!-- ============ 1 · Deteksi ============ -->
+  <rect x="312" y="304" width="400" height="120" rx="14" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+  <text class="tag" x="334" y="330">browser · detector.ts</text>
+  <circle cx="348" cy="353" r="14" fill="#d97706"/>
+  <text class="badge-n" x="348" y="358.5">1</text>
+  <text class="title" x="372" y="359.5">Deteksi</text>
+  <text class="body" x="334" y="386">7 aturan bendera merah, sengaja sensitif</text>
+  <text class="body" x="334" y="408">dikelompokkan per pemilik, sesi 60 menit</text>
+
+  <!-- Registry + snapshot -->
+  <rect x="768" y="304" width="280" height="120" rx="14" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text class="tag" x="788" y="330">browser &amp; server · world.ts</text>
+  <text class="title-sm" x="788" y="357">Registri + snapshot</text>
+  <text class="body-sm" x="788" y="383">pemilik, kendaraan, QR, surat</text>
+  <text class="body-sm" x="788" y="404">transaksi 48 jam, kasus lama</text>
+
+  <!-- ============ 2 · Investigasi ============ -->
+  <rect x="312" y="488" width="400" height="176" rx="14" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+  <text class="tag" x="334" y="514">Vercel Function · POST /api/investigate</text>
+  <circle cx="348" cy="537" r="14" fill="#d97706"/>
+  <text class="badge-n" x="348" y="542.5">2</text>
+  <text class="title" x="372" y="543.5">Investigasi</text>
+  <text class="body" x="334" y="570"><tspan font-weight="700">Claude Sonnet 5.5</tspan> lewat Vercel AI Gateway</text>
+  <text class="body" x="334" y="592">AI SDK ToolLoopAgent, putusan terstruktur</text>
+  <text class="body" x="334" y="614">atau analis offline bila tanpa kunci API</text>
+  <text class="note" x="334" y="644">keduanya memanggil alat yang sama →</text>
+
+  <!-- Tools -->
+  <rect x="768" y="472" width="280" height="285" rx="14" fill="#ffffff" stroke="#d6cfc2" stroke-width="1.5"/>
+  <text class="title-sm" x="788" y="503">Alat investigator</text>
+  <text class="tool mono" x="788" y="534">investigate_owner</text>
+  <text class="tool-d" x="788" y="554">pemilik, QR, pembelian 48 jam</text>
+  <text class="tool mono" x="788" y="580">station_profile</text>
+  <text class="tool-d" x="788" y="600">penjualan per operator SPBU</text>
+  <text class="tool mono" x="788" y="626">search_past_cases</text>
+  <text class="tool-d" x="788" y="646">arsip + putusan petugas</text>
+  <text class="tool mono" x="788" y="672">owner_risk_memory</text>
+  <text class="tool-d" x="788" y="692">memori risiko pemilik</text>
+  <text class="tool mono" x="788" y="718">notify_enforcement</text>
+  <text class="tool-d" x="788" y="738">alarm ke tim penindakan</text>
+
+  <!-- ============ 3 · Tindak ============ -->
+  <rect x="312" y="728" width="400" height="176" rx="14" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+  <text class="tag" x="334" y="754">dasbor · browser</text>
+  <circle cx="348" cy="777" r="14" fill="#d97706"/>
+  <text class="badge-n" x="348" y="782.5">3</text>
+  <text class="title" x="372" y="783.5">Tindak</text>
+  <rect x="334" y="800" width="88" height="34" rx="17" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text class="chip" x="378" y="822" style="fill:#166534">LOLOS</text>
+  <rect x="432" y="800" width="124" height="34" rx="17" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text class="chip" x="494" y="822" style="fill:#92400e">VERIFIKASI</text>
+  <rect x="566" y="800" width="116" height="34" rx="17" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+  <text class="chip" x="624" y="822" style="fill:#991b1b">BLOKIR QR</text>
+  <text class="body" x="334" y="864">skor risiko 0–1 + bukti yang dikutip</text>
+  <text class="body" x="334" y="886">bukti ditandai memberatkan / meringankan</text>
+
+  <!-- Enforcement team -->
+  <rect x="768" y="800" width="280" height="104" rx="14" fill="#fef2f2" stroke="#ef4444" stroke-width="1.5"/>
+  <text class="title-sm" x="788" y="832" style="fill:#991b1b">Tim penindakan</text>
+  <text class="body-sm" x="788" y="858">alarm bila putusannya BLOKIR QR</text>
+  <text class="body-sm" x="788" y="879">blokir tetap diputus petugas</text>
+
+  <!-- Officer -->
+  <circle cx="512" cy="1004" r="48" fill="#292524"/>
+  <text x="512" y="1010" text-anchor="middle" style="font-size:16px;font-weight:700;fill:#ffffff">Petugas</text>
+
+  <!-- ============ 4 · Belajar ============ -->
+  <rect x="32" y="930" width="240" height="148" rx="14" fill="#fff7e6" stroke="#d97706" stroke-width="2"/>
+  <text class="tag" x="52" y="956">browser · memory.ts</text>
+  <circle cx="68" cy="979" r="14" fill="#d97706"/>
+  <text class="badge-n" x="68" y="984.5">4</text>
+  <text class="title" x="92" y="985.5">Belajar</text>
+  <text class="body" x="52" y="1012">putusan petugas masuk ke</text>
+  <text class="body" x="52" y="1033">memori risiko pemilik,</text>
+  <text class="body" x="52" y="1054">satu baris per pemilik</text>
+</svg>
