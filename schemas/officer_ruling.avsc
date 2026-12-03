@@ -1,0 +1,20 @@
+{
+  "type": "record",
+  "name": "OfficerRuling",
+  "namespace": "fuelwarden",
+  "doc": "An enforcement officer's ruling on a FuelWarden finding. Append-only audit trail; the latest ruling per signal wins.",
+  "fields": [
+    { "name": "ruling_id", "type": "string" },
+    { "name": "signal_id", "type": "string" },
+    { "name": "owner_id", "type": "string" },
+    { "name": "qr_ids", "type": "string", "doc": "Comma-separated QR codes in the finding" },
+    { "name": "flags", "type": "string", "doc": "Comma-separated rule flags of the signal" },
+    { "name": "decision", "type": "string", "doc": "CONFIRMED or DISMISSED" },
+    { "name": "agent_action", "type": "string", "doc": "The agent's recommendation: ALLOW, VERIFY, BLOCK_QR or UNKNOWN" },
+    { "name": "agent_risk_score", "type": ["null", "double"], "default": null },
+    { "name": "note", "type": "string" },
+    { "name": "officer", "type": "string" },
+    { "name": "decided_at", "type": { "type": "long", "logicalType": "timestamp-millis" }, "doc": "Wall-clock time of the ruling" },
+    { "name": "sim_time", "type": ["null", { "type": "long", "logicalType": "timestamp-millis" }], "default": null, "doc": "Simulated clock when the officer ruled" }
+  ]
+}

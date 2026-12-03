@@ -1,0 +1,29 @@
+{
+  "type": "record",
+  "name": "FuelTransaction",
+  "namespace": "fuelwarden",
+  "doc": "One subsidised-diesel (solar) sale at a fuel station. The pump's QR lookup enriches it with the registry fields the Flink rules need, so the rules need no lookup join.",
+  "fields": [
+    { "name": "tx_id", "type": "string", "doc": "Unique sale ID" },
+    { "name": "qr_id", "type": "string", "doc": "Subsidy QR code scanned at the pump" },
+    { "name": "owner_id", "type": "string", "doc": "Registered owner of the QR code's vehicle" },
+    { "name": "owner_name", "type": "string" },
+    { "name": "owner_kind", "type": "string", "doc": "PERSON or COMPANY" },
+    { "name": "registered_plate", "type": "string", "doc": "Plate registered to the QR code" },
+    { "name": "vehicle_class", "type": "string", "doc": "PRIVATE_CAR, PUBLIC_TRANSPORT, TRUCK or BOAT" },
+    { "name": "tank_l", "type": "double", "doc": "Registered tank capacity in litres" },
+    { "name": "aux_tank_l", "type": "double", "default": 0, "doc": "Approved auxiliary tank in litres, 0 if none" },
+    { "name": "daily_limit_l", "type": "double", "doc": "Daily quota for this sale: the class limit, or the recommendation letter's quota for jerrycan sales" },
+    { "name": "station_id", "type": "string" },
+    { "name": "station_town", "type": "string" },
+    { "name": "station_lat", "type": "double" },
+    { "name": "station_lng", "type": "double" },
+    { "name": "operator_id", "type": "string", "doc": "Pump operator who served the sale" },
+    { "name": "plate_read", "type": "string", "doc": "Plate read by the station camera (ANPR)" },
+    { "name": "plate_confidence", "type": "double", "doc": "Camera read confidence, 0 to 1" },
+    { "name": "volume_l", "type": "double", "doc": "Litres sold" },
+    { "name": "jerrycan", "type": "boolean", "doc": "Sold into jerrycans instead of a vehicle tank" },
+    { "name": "letter_id", "type": ["null", "string"], "default": null, "doc": "Recommendation letter presented, if any" },
+    { "name": "event_time", "type": { "type": "long", "logicalType": "timestamp-millis" }, "doc": "When the sale happened (simulated clock, WIB shown in the app)" }
+  ]
+}

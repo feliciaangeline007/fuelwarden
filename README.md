@@ -61,6 +61,7 @@ Setiap transaksi diperiksa saat masuk. Bendera dari pemilik yang sama dikumpulka
 | **Vercel Functions** | `/api/investigate` berjalan sebagai Vercel Function (`maxDuration` 60 detik, agen dihentikan setelah 50 detik), dengan batas investigasi AI per alamat IP. |
 | **zod** | Semua yang dikirim browser ke server (sinyal, snapshot transaksi, kasus lama) diperiksa bentuk dan ukurannya sebelum menyentuh alat atau model. |
 | **Stream simulasi di browser** | Simulator, detektor, antrean investigasi (dua sinyal sekaligus), dan memori risiko berjalan di browser. Registri dibangun dari seed yang sama di browser dan di server, jadi keduanya sepakat tanpa database. |
+| **Confluent Cloud: Kafka, Schema Registry, Flink SQL, Streaming Agents** | Penjualan masuk ke topik `fuel_transactions` sebagai Avro; Flink SQL menjalankan aturan deteksi dan session window per pemilik; Streaming Agent `fuel_investigator` menilai setiap sinyal lewat `AI_RUN_AGENT`. Lihat [Confluent Cloud](#confluent-cloud). |
 
 ## Hasil: replay 2,5 hari
 
@@ -139,6 +140,23 @@ Langkah stream berjalan di browser ([`src/lib/fw/engine.ts`](src/lib/fw/engine.t
 Putusan petugas di dasbor ikut terkirim dalam snapshot berikutnya. Alat `search_past_cases` dan `owner_risk_memory` membacanya, jadi investigator melihat setiap putusan pada kasus berikutnya. Bila server tidak terjangkau, browser memeriksa sinyal sendiri dengan analis offline.
 
 Gambar di atas dibuat dari [`docs/architecture.svg`](docs/architecture.svg).
+
+## Confluent Cloud
+
+Langkah Deteksi dan Investigasi juga berjalan sebagai pipeline streaming di Confluent Cloud (AWS us-east-2), di luar browser:
+
+1. **Kirim.** `scripts/generator.ts` memutar dunia dan skenario simulasi yang sama, lalu menulis setiap penjualan ke topik `fuel_transactions` dengan KafkaJS sebagai Avro dalam format wire Confluent (skema: `schemas/fuel_transaction.avsc`).
+2. **Deteksi per penjualan.** `sql/pipeline/01_watermark.sql` menjadikan waktu penjualan sebagai event time. View Flink `flagged_sales` (`02_flagged_sales.sql`) menandai `QUOTA_BREACH`, `TANK_OVERFILL`, `PLATE_MISMATCH`, dan `JERRYCAN`.
+3. **Deteksi per pemilik.** Tabel `risk_signals` (`03_risk_signals.sql`) mengelompokkan penjualan bertanda per pemilik dalam session window 60 menit, menambahkan `MULTI_QR_OWNER`, dan menulis ringkasan untuk agen.
+4. **Investigasi.** Streaming Agent `fuel_investigator` (`04_model.sql` dan `05_agent.sql`, lewat Managed Model Inference) dipanggil `AI_RUN_AGENT` untuk setiap sinyal baru; putusannya masuk ke tabel `cases` (`06_cases.sql`).
+
+Uji coba di Confluent: skenario sindikat (satu pemilik, 4 QR) menghasilkan **BLOCK_QR, risiko 0,93**; satu pengisian melebihi tangki dengan plat yang tidak cocok menghasilkan **VERIFY, risiko 0,40**.
+
+```bash
+node scripts/generator.ts --speed=120 --plant-every=36
+```
+
+Kredensial dibaca dari `KAFKA_API_KEY`, `KAFKA_API_SECRET`, dan `BOOTSTRAP_SERVERS`, atau dari `.env.kafka.json` (hasil `confluent api-key create -o json`) yang tidak ikut di-commit.
 
 ## Menjalankan
 
