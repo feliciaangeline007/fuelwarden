@@ -1,10 +1,9 @@
 "use client";
 
-// The FuelWarden control room. One stream processor (Engine) runs in the
-// browser per mount; every panel reads its state through useSyncExternalStore.
+// The FuelWarden control room. Every panel reads one DashboardSource through
+// useDashboardState: the in-browser simulation by default, or a live stream.
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Engine } from "@/lib/fw/engine.ts";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CaseRecord, Decision, InvestigationMode } from "@/lib/fw/types.ts";
 import { CLASS_LABEL, DAILY_LIMIT_L, type ScenarioKind } from "@/lib/fw/world.ts";
 import { CASE_PAGE, isAwaiting, type CaseFilter } from "@/lib/ui/format.ts";
@@ -16,34 +15,11 @@ import { InfoIcon } from "./icons";
 import { LiveFeed } from "./LiveFeed";
 import { RiskMemory } from "./RiskMemory";
 import { TryIt } from "./TryIt";
-
-async function loadAiStatus(engine: Engine) {
-  try {
-    const res = await fetch("/api/status", { cache: "no-store" });
-    if (!res.ok) return;
-    const body = (await res.json()) as { ai?: unknown; model?: unknown };
-    engine.setAiStatus(body.ai === true, typeof body.model === "string" ? body.model : undefined);
-  } catch {
-    // No status endpoint: the offline analyst keeps working.
-  }
-}
+import { useDashboardState } from "./useDashboardState";
 
 export default function Dashboard() {
-  const [engine] = useState(() => new Engine());
-  const state = useSyncExternalStore(engine.subscribe, engine.getState, engine.getState);
-
-  // Strict Mode runs effects twice in development: warm up and ask for the AI
-  // status once per engine, but play/pause on every (re)mount.
-  const started = useRef(false);
-  useEffect(() => {
-    if (!started.current) {
-      started.current = true;
-      void loadAiStatus(engine);
-      engine.warmUp(3);
-    }
-    engine.play();
-    return () => engine.pause();
-  }, [engine]);
+  // Starts the source on mount (AI status, warm-up, play) and pauses it on unmount.
+  const { state, source: engine } = useDashboardState();
 
   const [filter, setFilter] = useState<CaseFilter>("all");
   const [visible, setVisible] = useState(CASE_PAGE);

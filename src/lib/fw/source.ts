@@ -3,6 +3,7 @@
 // the same interface and the dashboard components stay unchanged.
 
 import type { EngineState } from "./engine.ts";
+import type { Planted } from "./simulator.ts";
 import type { Decision, InvestigationMode } from "./types.ts";
 import type { ScenarioKind } from "./world.ts";
 
@@ -18,6 +19,7 @@ export interface DashboardSource {
   pause(): void;
   setSpeed(speed: number): void;
   setMode(mode: InvestigationMode): void;
-  plant(kind: ScenarioKind): unknown;
+  /** Inject a demo scenario; the Try-it panel shows who was planted. */
+  plant(kind: ScenarioKind): Planted;
   rule(signalId: string, decision: Decision, note?: string): void;
 }

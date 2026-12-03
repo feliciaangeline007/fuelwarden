@@ -189,9 +189,12 @@ export class Engine implements DashboardSource {
     if (!this.started) {
       this.started = true;
       if (typeof window !== "undefined") {
-        fetch("/api/status")
+        fetch("/api/status", { cache: "no-store" })
           .then((r) => (r.ok ? r.json() : null))
-          .then((s: { ai?: boolean; model?: string } | null) => s && this.setAiStatus(Boolean(s.ai), s.model))
+          .then((s: { ai?: unknown; model?: unknown } | null) => {
+            if (s) this.setAiStatus(s.ai === true, typeof s.model === "string" ? s.model : undefined);
+          })
+          // No status endpoint: the offline analyst keeps working.
           .catch(() => {});
       }
       this.warmUp(3);
