@@ -4,6 +4,8 @@
 
 **Pengawas berbasis AI yang menangkap penyalahgunaan solar subsidi di SPBU, seperti sindikat pelangsir, langsung dari aliran transaksi.**
 
+**Demo langsung:** [fuelwarden.vercel.app](https://fuelwarden.vercel.app)
+
 > [!NOTE]
 > Semua data di proyek ini **disimulasikan**. SPBU-nya fiktif, tetapi ditempatkan di kota-kota nyata di koridor Dumai–Pekanbaru–Pangkalan Kerinci, Riau. Orang, kendaraan, plat, perusahaan, dan surat rekomendasinya fiktif. Tidak ada orang atau perusahaan nyata yang dituduh melakukan apa pun.
 
