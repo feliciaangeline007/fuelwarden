@@ -12,7 +12,7 @@ const action = z.enum(["ALLOW", "VERIFY", "BLOCK_QR"]);
 
 export const TransactionSchema = z.object({
   txId: id,
-  ts: z.number().int(),
+  ts: z.number(),
   stationId: id,
   operatorId: id,
   qrId: id,

@@ -143,8 +143,9 @@ describe("investigate_owner", () => {
 
   test("reports an unknown owner instead of throwing", () => {
     const out = investigateOwner(ctx, "O-XYZ-9");
-    assert.ok("error" in out);
-    assert.match(out.error, /O-XYZ-9/);
+    assert.ok(out.error, "an error message instead of a profile");
+    assert.match(String(out.error), /O-XYZ-9/);
+    assert.equal(out.owner, undefined);
   });
 });
 

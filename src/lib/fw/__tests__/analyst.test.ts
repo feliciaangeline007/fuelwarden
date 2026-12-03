@@ -382,7 +382,6 @@ describe("operator collusion evidence", () => {
 describe("known defects", () => {
   test(
     "a QR clone caught on camera only (no impossible trip) still gets a complete headline",
-    { todo: "bug: analyst.ts builds the clone headline from facts.qr/km/min, which are only set by an IMPOSSIBLE_TRAVEL hit; it prints 'QR undefined ... undefined km ... undefined menit'" },
     () => {
       const reg = new Registry();
       const truck = reg.background.vehicles.find((v) => {
@@ -404,7 +403,6 @@ describe("known defects", () => {
 
   test(
     "an expired-letter fisherman escalated to BLOCK_QR names the boat's QR code to block",
-    { todo: "bug: analyst.ts drops JERRYCAN hits when listing qrIdsToBlock, so a jerry-can-only signal that reaches BLOCK_QR (after an officer confirmed the owner) blocks nothing" },
     () => {
       const reg = new Registry();
       const boat = reg.vehiclesOf("O-0952")[0];

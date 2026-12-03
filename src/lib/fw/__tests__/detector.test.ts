@@ -248,14 +248,15 @@ describe("ingest", () => {
 
 // ---------------------------------------------------------------- session windows
 
-/** A background trader who owns one car and one truck. */
+/** A background trader who owns one car and one 100 L truck. */
 function findTrader() {
-  const any = registry.background.vehicles.find((v) => registry.vehiclesOf(v.ownerId).length === 2);
-  assert.ok(any, "a background owner with two QR codes");
-  const owner = registry.owner(any.ownerId);
-  const carOf = registry.vehiclesOf(any.ownerId).find((v) => v.vclass === "PRIVATE_CAR");
-  const truckOf = registry.vehiclesOf(any.ownerId).find((v) => v.vclass === "TRUCK");
-  assert.ok(owner && carOf && truckOf, "the trader owns a car and a truck");
+  const truckOf = registry.background.vehicles.find(
+    (v) => v.vclass === "TRUCK" && v.tankL === 100 && registry.vehiclesOf(v.ownerId).length === 2,
+  );
+  assert.ok(truckOf, "a background owner with a car and a 100 L truck");
+  const owner = registry.owner(truckOf.ownerId);
+  const carOf = registry.vehiclesOf(truckOf.ownerId).find((v) => v.vclass === "PRIVATE_CAR");
+  assert.ok(owner && carOf, "the trader owns a car too");
   return { owner, car: carOf, truck: truckOf };
 }
 const { owner: traderOwner, car: traderCar, truck: traderTruck } = findTrader();
@@ -267,14 +268,15 @@ describe("session window", () => {
   test("closes only after an hour without a new flag and merges the owner's flags and QR codes", () => {
     const det = new Detector(registry);
     const first = misread(traderCar, T0, 20);
-    const clean = sale(traderTruck, T0 + 30 * MINUTE, traderTruck.homeStationId, 50);
-    const second = misread(traderTruck, T0 + 50 * MINUTE, 40);
+    const clean = sale(traderCar, T0 + 30 * MINUTE, traderCar.homeStationId, 10);
+    // The trader's other QR, overfilling its 100 L tank.
+    const second = sale(traderTruck, T0 + 50 * MINUTE, traderTruck.homeStationId, 110);
 
-    assert.equal(det.ingest(first).hits.length, 1);
+    assert.deepEqual(det.ingest(first).hits.map((h) => h.flag), ["PLATE_MISMATCH"]);
     assert.equal(det.stats.openWindows, 1);
     assert.deepEqual(det.ingest(clean).hits, []);
     assert.deepEqual(det.advance(T0 + 59 * MINUTE), [], "a clean sale does not close or extend the window");
-    assert.equal(det.ingest(second).hits.length, 1);
+    assert.deepEqual(det.ingest(second).hits.map((h) => h.flag), ["TANK_OVERFILL"]);
     assert.deepEqual(det.advance(T0 + 50 * MINUTE + RULES.sessionGapMs - MINUTE), [], "the second flag keeps it open");
 
     const [sig, ...rest] = det.advance(T0 + 50 * MINUTE + RULES.sessionGapMs);
@@ -285,18 +287,18 @@ describe("session window", () => {
     assert.equal(sig.ownerName, traderOwner.name);
     assert.deepEqual(sig.qrIds, [traderCar.qrId, traderTruck.qrId]);
     assert.deepEqual(sig.txIds, [first.txId, second.txId], "only flagged sales join the signal");
-    assert.deepEqual(sig.flags, ["PLATE_MISMATCH"]);
-    assert.equal(sig.hits.length, 2);
+    assert.deepEqual(sig.flags, ["PLATE_MISMATCH", "TANK_OVERFILL"]);
+    assert.deepEqual(sig.hits.map((h) => [h.flag, h.qrId]), [["PLATE_MISMATCH", traderCar.qrId], ["TANK_OVERFILL", traderTruck.qrId]]);
     assert.deepEqual(sig.stationIds, [...new Set([traderCar.homeStationId, traderTruck.homeStationId])]);
-    assert.equal(sig.totalVolumeL, 60);
+    assert.equal(sig.totalVolumeL, 130, "the flagged litres only");
     assert.equal(sig.windowStart, T0);
     assert.equal(sig.windowEnd, T0 + 50 * MINUTE);
     assert.equal(sig.closedAt, T0 + 110 * MINUTE);
     assert.match(sig.summary, new RegExp(`^Pemilik ${traderOwner.id} \\(`));
     assert.ok(sig.summary.includes("2 QR, 2 transaksi ditandai"), sig.summary);
     assert.ok(sig.summary.includes("dalam 50 menit"), sig.summary);
-    assert.ok(sig.summary.includes("Bendera: PLATE_MISMATCH."), sig.summary);
-    assert.ok(sig.summary.includes(`[PLATE_MISMATCH ${traderCar.qrId}]`), sig.summary);
+    assert.ok(sig.summary.includes("Bendera: PLATE_MISMATCH, TANK_OVERFILL."), sig.summary);
+    assert.ok(sig.summary.includes(`[TANK_OVERFILL ${traderTruck.qrId}] 110 L masuk tangki terdaftar 100 L`), sig.summary);
     assert.deepEqual(det.stats, { transactions: 3, flaggedTransactions: 2, signals: 1, suppressed: 0, openWindows: 0 });
   });
 

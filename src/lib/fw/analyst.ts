@@ -136,6 +136,9 @@ export function analyse(ctx: ToolContext, signal: Signal): AnalystOutput {
             : `CCTV ${row.town} membaca plat ${row.cctv_plate} (yakin ${conf}%) milik ${reg}, bukan kendaraan pemilik QR ${h.qrId}.`,
           0.22,
         );
+        facts.cloneQr = h.qrId;
+        facts.foreignPlate = row.cctv_plate;
+        facts.foreignTown = row.town;
       }
       strongForeignPlate = true;
     } else if (plateDistance(row.cctv_plate, v.plate) <= 1) {
@@ -153,6 +156,7 @@ export function analyse(ctx: ToolContext, signal: Signal): AnalystOutput {
   // One QR code in two places at once.
   const travel = hitsOf("IMPOSSIBLE_TRAVEL")[0];
   if (travel) {
+    facts.qr = travel.qrId;
     const row = rows.get(travel.txId);
     const idx = row ? inv.purchases_48h.findIndex((p) => p.tx_id === row.tx_id) : -1;
     const prevTown = idx > 0 ? inv.purchases_48h.slice(0, idx).reverse().find((p) => p.qr_id === row!.qr_id)?.town : undefined;
@@ -160,7 +164,6 @@ export function analyse(ctx: ToolContext, signal: Signal): AnalystOutput {
       inc(`QR ${travel.qrId} dipindai di ${prevTown ?? "SPBU lain"} lalu di ${row.town}: ${row.km_from_previous} km dalam ${row.minutes_from_previous} menit (${row.implied_speed_kmh} km/jam). Satu QR dipakai dua kendaraan.`, 0.3);
       facts.km = row.km_from_previous ?? 0;
       facts.min = row.minutes_from_previous ?? 0;
-      facts.qr = travel.qrId;
     } else {
       inc(`QR ${travel.qrId}: ${travel.detail}.`, 0.3);
     }
@@ -276,7 +279,14 @@ export function analyse(ctx: ToolContext, signal: Signal): AnalystOutput {
 
   let headline: string;
   if (action === "BLOCK_QR" && story === "clone") {
-    headline = `QR ${facts.qr} milik ${owner.name} kemungkinan dikloning: dipakai kendaraan lain ${facts.km} km jauhnya dalam ${facts.min} menit. Blokir dan terbitkan ulang QR; pemilik kemungkinan korban.`;
+    // Caught by an impossible trip, by a camera reading a foreign plate, or both.
+    const how =
+      facts.km !== undefined
+        ? `dipakai kendaraan lain ${facts.km} km jauhnya dalam ${facts.min} menit`
+        : facts.foreignPlate !== undefined
+          ? `kamera ${facts.foreignTown} membaca plat lain (${facts.foreignPlate}) saat QR ini dipakai`
+          : "dipakai di dua tempat dalam waktu yang mustahil";
+    headline = `QR ${facts.qr ?? facts.cloneQr ?? signal.qrIds[0]} milik ${owner.name} kemungkinan dikloning: ${how}. Blokir dan terbitkan ulang QR; pemilik kemungkinan korban.`;
   } else if (action === "BLOCK_QR" && story === "ring") {
     headline = `Pola sindikat pelangsir: ${owner.name} memakai ${facts.qrs} QR${facts.overfills ? `, ${facts.overfills} pengisian melebihi tangki` : ""}${sameOwnerPlate ? ", satu kendaraan berganti QR" : ""}. Blokir QR dan kirim petugas.`;
   } else if (action === "BLOCK_QR") {
@@ -305,7 +315,9 @@ export function analyse(ctx: ToolContext, signal: Signal): AnalystOutput {
 
   let qrIdsToBlock: string[] = [];
   if (action === "BLOCK_QR") {
-    qrIdsToBlock = story === "ring" ? inv.vehicles.map((v) => v.qr_id) : [...new Set(signal.hits.filter((h) => h.flag !== "JERRYCAN").map((h) => h.qrId))];
+    // A ring loses every QR code it holds; otherwise block the codes this signal caught.
+    qrIdsToBlock = story === "ring" ? inv.vehicles.map((v) => v.qr_id) : [...new Set(signal.hits.map((h) => h.qrId))];
+    if (!qrIdsToBlock.length) qrIdsToBlock = [...signal.qrIds];
   }
 
   const verdict: Verdict = { signalId: signal.signalId, ownerId: signal.ownerId, action, riskScore: risk, headline, evidence, qrIdsToBlock };
